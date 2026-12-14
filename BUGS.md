@@ -1,0 +1,10 @@
+# Billing Module Bug Fixes
+
+| # | Function | What goes wrong | Cause in the code | Fix | How I found it |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `round_up_kg` | Rounds fractional weights down instead of up (e.g., `2.3` returns `2` instead of `3`). | Used `int(weight_kg)` which truncates toward zero instead of rounding up. | Replaced `int(weight_kg)` with `math.ceil(weight_kg)`. | Starter test `test_round_up_kg_rounds_up` failed with `2 == 3`. |
+| 2 | `chargeable_weight` | Picks the smaller weight instead of the higher of actual and volumetric weight. | Passed `min(actual_kg, volumetric)` to `round_up_kg` instead of `max(...)`. | Changed `min(actual_kg, volumetric)` to `max(actual_kg, volumetric)`. | Tested `chargeable_weight(2, 40, 30, 20)` and got `2` instead of `5`. |
+| 3 | `parse_amount` | Raises a `ValueError` traceback on formatted currency strings with commas like `'Rs 1,250'`. | Removed `'Rs'` and whitespace, but left commas inside the string before `int()`. | Added `.replace(",", "")` before converting with `int()`. | Calling `parse_amount("Rs 1,250")` raised `ValueError: invalid literal for int()`. |
+| 4 | `discount_percent` | Gives 0% discount at exactly Rs 5,000 and only 5% at exactly Rs 20,000. | Used strict greater-than (`monthly_amount > minimum`) instead of inclusive `>=`. | Changed `monthly_amount > minimum` to `monthly_amount >= minimum`. | Boundary test at exact slab thresholds `5000` and `20000` failed. |
+| 5 | `add_line` | Calling `add_line` without a `lines` argument reuses and accumulates items from previous calls. | Used a mutable default list `lines=[]` in the function signature. | Changed default parameter to `lines=None` and initialized `lines = []` inside the function. | Second independent `add_line` call returned 2 items instead of 1. |
+| 6 | `invoice_total` | Excludes the first invoice line item from `subtotal`, undercharging every bill. | Loop iterated over `range(1, len(lines))`, skipping index `0`. | Iterated directly over `for line in lines:` starting from index `0`. | Test with two lines (`3000` and `2500`) returned subtotal `2500` instead of `5500`. |
